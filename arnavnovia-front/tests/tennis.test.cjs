@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const htmlPath = fs.existsSync(`${__dirname}/itennis.html`) ? `${__dirname}/itennis.html` : `${__dirname}/../HTML/tennis.html`;
 const script = fs.readFileSync(htmlPath, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const game = (overrides={}) => ({
-  CycleId:157122, CompetitionName:'אזורית סוכות 2026', CategoryName:"בנים 14 מרכז א'",
+  CycleId:157122, CompetitionName:'אזורית חנוכה 2026', CategoryName:"בנים 14 מרכז א'",
   GameTime:'2026-09-29T17:30:00', _date:'2026-09-29',
   FirstPlayerId:288466, FirstPlayerName:'Player A', FirstPlayerStatus:null,
   SecondPlayerId:133571, SecondPlayerName:'Player B', SecondPlayerStatus:null,
@@ -42,6 +42,51 @@ function browser(store=new Map()){
   const pass=games=>{ctx.games=games;return evaluate('computeDiff(games)');};
   return {ctx,store,elements,events,feeds,evaluate,pass};
 }
+
+test('returning visitors advance to Hanukkah while keeping their player and preferences',()=>{
+  for(const comp of ['אזורית קיץ 1 2026','אזורית סוכות 2026']){
+    const saved={comp,from:'2026-09-28',to:'2026-10-10',
+      player:'Player A',cat:'בנים 12 מרכז א',scope:'all',auto:5};
+    const store=new Map([['itennis.cfg.v1',JSON.stringify(saved)]]);
+    const b=browser(store);
+    const config=JSON.parse(store.get('itennis.cfg.v1'));
+    assert.equal(config.comp,'אזורית חנוכה 2026');
+    assert.equal(config.from,'2026-12-07');
+    assert.equal(config.to,'2026-12-14');
+    for(const key of ['player','cat','scope','auto']) assert.equal(config[key],saved[key]);
+    assert.equal(b.evaluate('CFG.cat'),'בנים 12 מרכז א');
+    assert.equal(b.evaluate('CFG.player'),'Player A');
+  }
+});
+
+test('a saved custom competition or Hanukkah date range is preserved',()=>{
+  for(const comp of ['Custom competition','אזורית חנוכה 2026']){
+    const saved={comp,from:'2026-12-08',to:'2026-12-10',player:'Player A'};
+    const store=new Map([['itennis.cfg.v1',JSON.stringify(saved)]]);
+    const b=browser(store);
+    assert.equal(b.evaluate('CFG.comp'),comp);
+    assert.equal(b.evaluate('CFG.from'),saved.from);
+    assert.equal(b.evaluate('CFG.to'),saved.to);
+    assert.deepEqual(JSON.parse(store.get('itennis.cfg.v1')),saved);
+  }
+});
+
+test('the Hanukkah opening match appears after migrating a returning visitor',async()=>{
+  const store=new Map([['itennis.cfg.v1',JSON.stringify({
+    comp:'אזורית סוכות 2026',from:'2026-09-28',to:'2026-10-10',player:'Player A'
+  })]]);
+  const b=browser(store);
+  const opening=game({CycleId:161213,CompetitionName:'אזורית חנוכה 2026',
+    GameTime:'2026-12-07T15:15:00',_date:'2026-12-07',
+    SecondPlayerId:315121,SecondPlayerName:'Opening opponent'});
+  b.feeds.set('2026-12-07',[opening]);
+  await b.evaluate('run()');
+  assert.equal(b.evaluate('ALL.filter(inCategory).filter(isMine).length'),1);
+  const card=b.elements.get('#list').children.at(-1).innerHTML;
+  assert.match(card,/15:15/);
+  assert.match(card,/Opening opponent/);
+  assert.match(b.elements.get('#ctxSub').textContent,/אזורית חנוכה 2026/);
+});
 
 test('configured dates stay on their calendar day in Israel',()=>{
   const b=browser();

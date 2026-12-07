@@ -136,10 +136,10 @@ const DEFAULT_PLAYER = "";   // intentionally empty — type the name once, it's
 const DEFAULTS = {
   base:  "https://loglig.com:8443/api",
   union: "38",                        // Israel Tennis Association
-  comp:  "אזורית סוכות 2026",         // competition name (substring match)
+  comp:  "אזורית חנוכה 2026",         // competition name (substring match)
   cat:   "בנים 14 מרכז א'",           // category name (substring match)
-  from:  "2026-09-28",                // first scheduled day
-  to:    "2026-10-10",                // safe window until the official draw is published
+  from:  "2026-12-07",                // first scheduled day
+  to:    "2026-12-14",                // scan through the following Monday
   auto:  10,                          // auto-refresh every N minutes (0 = off)
   concurrency: 6
 };
@@ -156,8 +156,8 @@ function load(){
   let saved = JSON.parse(localStorage.getItem(LS) || "{}");
   // Preserve the saved player and UI preferences while advancing returning
   // visitors from the previous tournament to the new one.
-  if(saved.comp === "אזורית קיץ 1 2026"){
-    saved = {...saved, comp:DEFAULTS.comp, cat:DEFAULTS.cat, from:DEFAULTS.from, to:DEFAULTS.to};
+  if(["אזורית קיץ 1 2026", "אזורית סוכות 2026"].includes(saved.comp)){
+    saved = {...saved, comp:DEFAULTS.comp, from:DEFAULTS.from, to:DEFAULTS.to};
     localStorage.setItem(LS, JSON.stringify(saved));
   }
   const c = {...DEFAULTS, ...saved};
